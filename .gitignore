@@ -1,0 +1,14 @@
+# Sessão do WhatsApp (contém credenciais — nunca commite)
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+# Binários
+/brocados-extensao
+/brocados-whatsapp
+/whats-webhook
+/dist/
+
+# Configuração local
+.env
