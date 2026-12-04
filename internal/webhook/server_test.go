@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"brocados-extensao/internal/printing"
+
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
 )
@@ -49,10 +51,11 @@ func (f *fakeSender) Send(_ context.Context, number, message string) (whatsmeow.
 
 func newServer(sender Sender, token string) *Server {
 	return New(Config{
-		Addr:    ":0",
-		Path:    "/send",
-		Token:   token,
-		Timeout: 2 * time.Second,
+		Addr:      ":0",
+		Path:      "/send",
+		PrintPath: "/print",
+		Token:     token,
+		Timeout:   2 * time.Second,
 	}, sender, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
@@ -322,5 +325,56 @@ func TestHealth(t *testing.T) {
 	h = newServer(&fakeSender{}, "").Handler()
 	if rec := request(h, http.MethodGet, "/health", "", "", ""); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, esperado 503", rec.Code)
+	}
+}
+
+type fakePrinter struct {
+	result  printing.Result
+	err     error
+	content string
+}
+
+func (f *fakePrinter) Print(_ context.Context, content string) (printing.Result, error) {
+	f.content = content
+	return f.result, f.err
+}
+
+func TestPrintSucesso(t *testing.T) {
+	sender := &fakeSender{connected: true, loggedIn: true}
+	srv := newServer(sender, "")
+	srv.SetPrinter(&fakePrinter{result: printing.Result{Printer: "virtual", Copies: 1}})
+	h := srv.Handler()
+
+	rec := request(h, http.MethodPost, "/print", `{"content":"Pedido #123\nTotal: R$ 59,90"}`, "application/json", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
+	}
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["ok"] != true || out["printer"] != "virtual" {
+		t.Fatalf("resposta = %+v", out)
+	}
+}
+
+func TestPrintValidacao(t *testing.T) {
+	sender := &fakeSender{connected: true, loggedIn: true}
+	srv := newServer(sender, "")
+	srv.SetPrinter(&fakePrinter{result: printing.Result{Printer: "virtual", Copies: 1}})
+	h := srv.Handler()
+
+	rec := request(h, http.MethodPost, "/print", `{"content":"   "}`, "application/json", "")
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestPrintSemServico(t *testing.T) {
+	sender := &fakeSender{connected: true, loggedIn: true}
+	h := newServer(sender, "").Handler() // sem SetPrinter
+	rec := request(h, http.MethodPost, "/print", `{"content":"x"}`, "application/json", "")
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
 	}
 }

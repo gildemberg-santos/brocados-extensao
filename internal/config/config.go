@@ -13,12 +13,14 @@ import (
 
 // Config contém todas as opções necessárias para executar a extensão.
 type Config struct {
-	Addr        string        // Endereço de escuta do servidor HTTP (ex: ":8080")
-	DBPath      string        // Arquivo SQLite onde a sessão do WhatsApp é persistida
-	Path        string        // Rota que recebe os webhooks de envio
-	Token       string        // Token opcional de autenticação Bearer/X-API-Key
-	LogLevel    string        // debug, info, warn ou error
-	SendTimeout time.Duration // Timeout para aguardar a confirmação do envio
+	Addr              string        // Endereço de escuta do servidor HTTP (ex: ":8080")
+	DBPath            string        // Arquivo SQLite onde a sessão do WhatsApp é persistida
+	Path              string        // Rota que recebe os webhooks de WhatsApp
+	PrintPath         string        // Rota que recebe os webhooks de impressão
+	PrinterConfigPath string        // Arquivo JSON com configuração da impressora
+	Token             string        // Token opcional de autenticação Bearer/X-API-Key
+	LogLevel          string        // debug, info, warn ou error
+	SendTimeout       time.Duration // Timeout para aguardar a confirmação do envio
 }
 
 // Load interpreta os argumentos (normalmente os.Args[1:]) e retorna a configuração.
@@ -30,7 +32,9 @@ func Load(args []string) (Config, error) {
 
 	fs.StringVar(&cfg.Addr, "addr", envOr("127.0.0.1:8080", "BROCADOS_EXTENSAO_ADDR", "BROCADOS_WHATSAPP_ADDR", "WHATSAPP_WEBHOOK_ADDR"), "endereço de escuta HTTP (padrão 127.0.0.1:8080)")
 	fs.StringVar(&cfg.DBPath, "db", envOr("./session.db", "BROCADOS_EXTENSAO_DB", "BROCADOS_WHATSAPP_DB", "WHATSAPP_WEBHOOK_DB"), "arquivo da sessão SQLite")
-	fs.StringVar(&cfg.Path, "path", envOr("/send", "BROCADOS_EXTENSAO_PATH", "BROCADOS_WHATSAPP_PATH", "WHATSAPP_WEBHOOK_PATH"), "rota do webhook de envio")
+	fs.StringVar(&cfg.Path, "path", envOr("/send", "BROCADOS_EXTENSAO_PATH", "BROCADOS_WHATSAPP_PATH", "WHATSAPP_WEBHOOK_PATH"), "rota do webhook de WhatsApp")
+	fs.StringVar(&cfg.PrintPath, "print-path", envOr("/print", "BROCADOS_EXTENSAO_PRINT_PATH"), "rota do webhook de impressão")
+	fs.StringVar(&cfg.PrinterConfigPath, "printer-config", envOr("./printer.json", "BROCADOS_EXTENSAO_PRINTER_CONFIG"), "arquivo JSON da configuração de impressora")
 	fs.StringVar(&cfg.Token, "token", envOr("", "BROCADOS_EXTENSAO_TOKEN", "BROCADOS_WHATSAPP_TOKEN", "WHATSAPP_WEBHOOK_TOKEN"), "token opcional para autenticar o webhook")
 	fs.StringVar(&cfg.LogLevel, "log-level", envOr("info", "BROCADOS_EXTENSAO_LOG", "BROCADOS_WHATSAPP_LOG", "WHATSAPP_WEBHOOK_LOG"), "nível de log: debug, info, warn ou error")
 	fs.DurationVar(&cfg.SendTimeout, "send-timeout", envDurationOr(20*time.Second, "BROCADOS_EXTENSAO_SEND_TIMEOUT", "BROCADOS_WHATSAPP_SEND_TIMEOUT", "WHATSAPP_WEBHOOK_SEND_TIMEOUT"), "timeout do envio")
@@ -57,6 +61,15 @@ func (c Config) validate() error {
 	}
 	if !strings.HasPrefix(c.Path, "/") {
 		return fmt.Errorf("-path deve começar com / (recebido %q)", c.Path)
+	}
+	if !strings.HasPrefix(c.PrintPath, "/") {
+		return fmt.Errorf("-print-path deve começar com / (recebido %q)", c.PrintPath)
+	}
+	if c.PrintPath == c.Path {
+		return fmt.Errorf("-print-path não pode ser igual a -path (%q)", c.Path)
+	}
+	if strings.TrimSpace(c.PrinterConfigPath) == "" {
+		return fmt.Errorf("-printer-config não pode ser vazio")
 	}
 	switch strings.ToLower(c.LogLevel) {
 	case "debug", "info", "warn", "error":

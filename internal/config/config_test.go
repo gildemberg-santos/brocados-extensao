@@ -15,6 +15,8 @@ func clearEnv(t *testing.T) {
 		"BROCADOS_EXTENSAO_TOKEN",
 		"BROCADOS_EXTENSAO_LOG",
 		"BROCADOS_EXTENSAO_SEND_TIMEOUT",
+		"BROCADOS_EXTENSAO_PRINT_PATH",
+		"BROCADOS_EXTENSAO_PRINTER_CONFIG",
 		"BROCADOS_WHATSAPP_ADDR",
 		"BROCADOS_WHATSAPP_DB",
 		"BROCADOS_WHATSAPP_PATH",
@@ -40,6 +42,9 @@ func TestDefaults(t *testing.T) {
 	}
 	if cfg.Addr != "127.0.0.1:8080" || cfg.DBPath != "./session.db" || cfg.Path != "/send" {
 		t.Fatalf("defaults inesperados: %+v", cfg)
+	}
+	if cfg.PrintPath != "/print" || cfg.PrinterConfigPath != "./printer.json" {
+		t.Fatalf("defaults de impressão inesperados: %+v", cfg)
 	}
 	if cfg.LogLevel != "info" || cfg.SendTimeout != 20*time.Second || cfg.Token != "" {
 		t.Fatalf("defaults inesperados: %+v", cfg)

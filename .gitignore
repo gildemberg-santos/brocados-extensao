@@ -12,6 +12,7 @@
 
 # Configuração local
 .env
+printer.json
 
 # Python
 __pycache__/

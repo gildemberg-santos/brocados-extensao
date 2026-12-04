@@ -9,63 +9,48 @@ Extensão local do **Brocados Lanches** (`brocados-lanches`). É um serviço em 
 | Integração | Status | Rota padrão | Descrição |
 | --- | --- | --- | --- |
 | WhatsApp | ativa | `POST /send` | Recebe payload do Brocados Lanches e envia mensagem pelo WhatsApp (whatsmeow). |
-| Impressão | planejada | a definir | Webhook para controlar impressões (próxima feature). |
+| Impressão | ativa | `POST /print` | Recebe conteúdo de texto e envia para a impressora configurada. |
 
 O projeto é propositalmente uma extensão separada do projeto principal: o Brocados Lanches continua dono das regras de negócio; esta extensão cuida das integrações locais conectadas por webhook.
 
 ## Como conecta com o Brocados Lanches
 
-```
+```text
 Brocados Lanches (projeto principal)
         │  webhook HTTP
         ▼
 brocados-extensao
-        ├─ WhatsApp (POST /send) -> WhatsApp do cliente/loja
-        └─ Impressão (próxima)   -> impressora local
+        ├─ WhatsApp (POST /send)  -> WhatsApp do cliente/loja
+        └─ Impressão (POST /print) -> impressora local
 ```
-
-### WhatsApp (atual)
-
-1. Suba o `brocados-extensao` e pareie o WhatsApp.
-2. No painel do Brocados Lanches (`/admin/integracoes/webhook`), configure a URL do webhook para:
-
-   ```text
-   http://127.0.0.1:8080/send
-   ```
-
-Payload esperado (compatível com D-042/D-046 do Brocados Lanches):
-
-```json
-{
-  "number": "5585999999999",
-  "storeNumber": "558592358708",
-  "message": "*Novo pedido Brocados Lanches* ..."
-}
-```
-
-- `number`: telefone do cliente.
-- `storeNumber`: telefone da loja (opcional; recebe a mesma mensagem).
-- `message`: texto pronto, já formatado pelo projeto principal.
 
 ## Requisitos
 
 - Go 1.26+ (validado com Go 1.27.1).
-- Para a integração WhatsApp: um número para parear como aparelho conectado.
+- WhatsApp: um número para parear como aparelho conectado.
+- Impressão: uma impressora disponível no sistema (CUPS no Linux/macOS, impressora Windows, ou modo `virtual`).
 
-> **Aviso:** a integração WhatsApp usa o protocolo do WhatsApp Web (whatsmeow), não a API oficial. Use com moderação.
-
-## Build e primeira execução
+## Build
 
 ```bash
 cd brocados-extensao
 go mod tidy
 make build          # ou: go build -o brocados-extensao .
+```
+
+## Servidor
+
+```bash
+./brocados-extensao serve
+# compatível também com:
 ./brocados-extensao
 ```
 
-Na primeira execução do WhatsApp aparece um QR code no terminal (WhatsApp > Aparelhos conectados). A sessão fica em `./session.db` (SQLite puro-Go, sem CGO).
+No primeiro uso do WhatsApp aparece um QR code no terminal (WhatsApp > Aparelhos conectados). A sessão fica em `./session.db` (SQLite puro-Go, sem CGO).
 
-## Teste manual (WhatsApp)
+## Webhooks
+
+### WhatsApp — `POST /send`
 
 ```bash
 curl -X POST http://localhost:8080/send \
@@ -73,12 +58,104 @@ curl -X POST http://localhost:8080/send \
   -d '{"number":"+55 (85) 99999-1234","storeNumber":"+55 (85) 9235-8708","message":"Pedido #123 confirmado!"}'
 ```
 
-Health check:
+Payload:
+
+| Campo | Aliases | Obrigatório | Descrição |
+| --- | --- | --- | --- |
+| `number` | `phone`, `to` | sim | Telefone do cliente |
+| `storeNumber` | `store_phone` | não | Telefone da loja (recebe a mesma mensagem) |
+| `message` | `text` | sim | Texto pronto |
+
+Resposta (`200`): `ok`, `to`, `message_id`, `timestamp` e `store` (quando houver).
+
+### Impressão — `POST /print`
+
+```bash
+curl -X POST http://localhost:8080/print \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"Pedido #123\nCliente: João Silva\nTotal: R$ 59,90"}'
+```
+
+Payload:
+
+```json
+{
+  "content": "Pedido #123\nCliente: João Silva\nTotal: R$ 59,90"
+}
+```
+
+Também aceita `text` como alias de `content`.
+
+Resposta (`200`):
+
+```json
+{
+  "ok": true,
+  "printer": "EPSON_TM_T20",
+  "copies": 1,
+  "bytes": 64,
+  "at": "2026-12-04T19:00:00Z"
+}
+```
+
+Erros comuns:
+
+| HTTP | Quando |
+| --- | --- |
+| `400` | JSON inválido ou `content` vazio |
+| `401` | Token ausente/inválido (quando configurado) |
+| `502` | Falha ao enviar para a impressora |
+| `503` | Serviço de impressão não configurado |
+| `504` | Timeout na impressão |
+
+### Health check
 
 ```bash
 curl http://localhost:8080/health
 # {"status":"ok","connected":true,"logged_in":true}
 ```
+
+## CLI de impressora
+
+A CLI gerencia a impressora local e a configuração de impressão (persistida em `printer.json` por padrão).
+
+```bash
+# Listar impressoras disponíveis
+./brocados-extensao printer list
+
+# Mostrar configuração atual
+./brocados-extensao printer show
+
+# Selecionar impressora padrão
+./brocados-extensao printer select "EPSON_TM_T20"
+
+# Validar se a impressora está acessível
+./brocados-extensao printer validate
+
+# Imprimir teste
+./brocados-extensao printer test
+
+# Ajustar configurações
+./brocados-extensao printer config --paper-width 48 --align left --copies 1
+./brocados-extensao printer config --margin-left 2 --margin-right 2 --margin-top 1 --margin-bottom 1
+./brocados-extensao printer config --font-size normal --line-spacing 0
+
+# Restaurar padrão
+./brocados-extensao printer reset
+```
+
+Opções de `printer config`:
+
+| Flag | Descrição |
+| --- | --- |
+| `--config` | Caminho do arquivo JSON (padrão `./printer.json` ou `BROCADOS_EXTENSAO_PRINTER_CONFIG`) |
+| `--name` | Nome da impressora |
+| `--paper-width` | Largura em colunas (10-200) |
+| `--margin-left/right/top/bottom` | Margens |
+| `--align` | `left`, `center`, `right` |
+| `--font-size` | `small`, `normal`, `large` |
+| `--line-spacing` | Linhas extras entre linhas (0-10) |
+| `--copies` | Cópias (1-20) |
 
 ## Autenticação
 
@@ -86,7 +163,7 @@ Por padrão escuta em `127.0.0.1:8080`. Para expor fora do loopback é **obrigat
 
 Headers aceitos: `Authorization: Bearer <token>` ou `X-API-Key: <token>`.
 
-## Opções
+## Opções do servidor
 
 Prefixo preferido: `BROCADOS_EXTENSAO_*` (também aceita `BROCADOS_WHATSAPP_*` e `WHATSAPP_WEBHOOK_*` por compatibilidade).
 
@@ -95,46 +172,49 @@ Prefixo preferido: `BROCADOS_EXTENSAO_*` (também aceita `BROCADOS_WHATSAPP_*` e
 | `-addr` | `BROCADOS_EXTENSAO_ADDR` | `127.0.0.1:8080` | Endereço/porta de escuta |
 | `-db` | `BROCADOS_EXTENSAO_DB` | `./session.db` | Arquivo da sessão SQLite |
 | `-path` | `BROCADOS_EXTENSAO_PATH` | `/send` | Rota do webhook WhatsApp |
+| `-print-path` | `BROCADOS_EXTENSAO_PRINT_PATH` | `/print` | Rota do webhook de impressão |
+| `-printer-config` | `BROCADOS_EXTENSAO_PRINTER_CONFIG` | `./printer.json` | Configuração da impressora |
 | `-token` | `BROCADOS_EXTENSAO_TOKEN` | vazio | Token opcional |
 | `-log-level` | `BROCADOS_EXTENSAO_LOG` | `info` | `debug`, `info`, `warn`, `error` |
-| `-send-timeout` | `BROCADOS_EXTENSAO_SEND_TIMEOUT` | `20s` | Timeout de confirmação do envio |
+| `-send-timeout` | `BROCADOS_EXTENSAO_SEND_TIMEOUT` | `20s` | Timeout de confirmação |
 
 ## Estrutura
 
 ```text
 brocados-extensao/
-├── main.go
+├── main.go                  # CLI/servidor (composição)
+├── printer_cli.go           # comandos de impressora
 ├── internal/
-│   ├── config/      # flags/env
-│   ├── webhook/     # servidor HTTP / handlers de webhook
-│   ├── whatsapp/    # integração WhatsApp (whatsmeow)
-│   └── phone/       # normalização de telefone
+│   ├── config/              # flags/env/validação
+│   ├── webhook/             # servidor HTTP e handlers
+│   ├── whatsapp/            # integração WhatsApp (whatsmeow)
+│   ├── phone/               # normalização de telefone
+│   └── printing/            # impressão: config, store, providers, service
 ├── docs/
 ├── examples/
 └── scripts/
 ```
 
-Novas integrações (ex.: impressão) devem entrar como novos pacotes em `internal/` e novas rotas/handlers no servidor HTTP, mantendo o projeto principal desacoplado.
-
-## Scripts
-
-- `examples/enviar.sh` — envia mensagem de teste.
-- `scripts/rodar-com-ngrok.sh` — serviço + túnel ngrok.
+Novas integrações devem entrar como pacotes em `internal/` e novas rotas/handlers no servidor HTTP, mantendo o projeto principal desacoplado.
 
 ## Desenvolvimento
 
 ```bash
 make test
+make lint
+make check
 make build
 ```
 
-## Limitações atuais (WhatsApp)
+## Limitações atuais
 
-- Sessão WhatsApp Web (não API oficial).
-- Uma instância = um número pareado.
+- WhatsApp usa WhatsApp Web (não API oficial).
+- Uma instância = um número WhatsApp pareado.
 - Sem fila persistente e sem idempotência: `503/504/502` exigem retry controlado.
+- Impressão: depende de driver/comando do SO (CUPS/`lp` no Linux/macOS, PowerShell no Windows). Em ambientes sem impressora, use `printer select virtual`.
 
 ## Documentação
 
 - [docs/USO.md](docs/USO.md)
 - [docs/IMPLEMENTACAO.md](docs/IMPLEMENTACAO.md)
+- [docs/adr/README.md](docs/adr/README.md)

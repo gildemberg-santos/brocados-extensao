@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"brocados-extensao/internal/phone"
+	"brocados-extensao/internal/printing"
 	"brocados-extensao/internal/whatsapp"
 
 	"go.mau.fi/whatsmeow"
@@ -29,20 +30,27 @@ type Sender interface {
 	Status() (connected, loggedIn bool)
 }
 
+// PrintService é a parte do serviço de impressão usada pelo servidor HTTP.
+type PrintService interface {
+	Print(ctx context.Context, content string) (printing.Result, error)
+}
+
 // Config contém as opções do servidor HTTP.
 type Config struct {
-	Addr    string
-	Path    string
-	Token   string
-	Timeout time.Duration
+	Addr      string
+	Path      string
+	PrintPath string
+	Token     string
+	Timeout   time.Duration
 }
 
 // Server é o servidor de webhooks.
 type Server struct {
-	cfg    Config
-	sender Sender
-	log    *slog.Logger
-	http   *http.Server
+	cfg     Config
+	sender  Sender
+	printer PrintService
+	log     *slog.Logger
+	http    *http.Server
 }
 
 // New cria o servidor com as rotas já registradas.
@@ -57,6 +65,12 @@ func New(cfg Config, sender Sender, log *slog.Logger) *Server {
 		IdleTimeout:       60 * time.Second,
 	}
 	return s
+}
+
+// SetPrinter registra o serviço de impressão (rota POST PrintPath).
+func (s *Server) SetPrinter(p PrintService) {
+	s.printer = p
+	s.http.Handler = s.routes()
 }
 
 // ListenAndServe inicia a escuta HTTP (bloqueante).
@@ -78,18 +92,95 @@ func (s *Server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.handleHealth)
 	mux.HandleFunc("POST "+s.cfg.Path, s.handleSend)
+	if s.cfg.PrintPath != "" {
+		mux.HandleFunc("POST "+s.cfg.PrintPath, s.handlePrint)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == s.cfg.Path || r.URL.Path == "/health" {
-			w.Header().Set("Allow", http.MethodPost)
-			if r.URL.Path == "/health" {
-				w.Header().Set("Allow", http.MethodGet)
+		switch r.URL.Path {
+		case s.cfg.Path, s.cfg.PrintPath:
+			if r.URL.Path == s.cfg.PrintPath && s.cfg.PrintPath == "" {
+				writeJSON(w, http.StatusNotFound, map[string]any{"error": "rota não encontrada"})
+				return
 			}
+			w.Header().Set("Allow", http.MethodPost)
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "método não permitido"})
 			return
+		case "/health":
+			w.Header().Set("Allow", http.MethodGet)
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "método não permitido"})
+			return
+		default:
+			writeJSON(w, http.StatusNotFound, map[string]any{"error": "rota não encontrada"})
+			return
 		}
-		writeJSON(w, http.StatusNotFound, map[string]any{"error": "rota não encontrada"})
 	})
 	return mux
+}
+
+type printRequest struct {
+	Content string `json:"content"`
+	Text    string `json:"text"`
+}
+
+func (s *Server) handlePrint(w http.ResponseWriter, r *http.Request) {
+	if !s.authorized(r) {
+		w.Header().Set("WWW-Authenticate", "Bearer")
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "não autorizado"})
+		return
+	}
+	if s.printer == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "serviço de impressão não configurado"})
+		return
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	var req printRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "JSON inválido: " + err.Error()})
+		return
+	}
+	// rejeita corpo com múltiplos objetos
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "corpo JSON deve conter apenas um objeto"})
+		return
+	}
+
+	content := strings.TrimSpace(req.Content)
+	if content == "" {
+		content = strings.TrimSpace(req.Text)
+	}
+	if content == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "content não pode ser vazio"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.Timeout)
+	defer cancel()
+
+	res, err := s.printer.Print(ctx, content)
+	if err != nil {
+		s.log.Error("falha ao imprimir", "erro", err)
+		status := http.StatusBadGateway
+		if errors.Is(err, printing.ErrEmptyContent) {
+			status = http.StatusBadRequest
+		} else if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			status = http.StatusGatewayTimeout
+		}
+		writeJSON(w, status, map[string]any{"error": "falha ao imprimir", "detail": err.Error()})
+		return
+	}
+
+	s.log.Info("impressão enviada", "printer", res.Printer, "copies", res.Copies, "bytes", res.Bytes)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"printer": res.Printer,
+		"copies":  res.Copies,
+		"bytes":   res.Bytes,
+		"at":      res.At,
+	})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

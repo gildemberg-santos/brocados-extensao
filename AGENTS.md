@@ -21,7 +21,7 @@
 | Integração | Status | Rota padrão | Objetivo |
 | --- | --- | --- | --- |
 | WhatsApp | ativa | `POST /send` | Enviar mensagem ao cliente/loja via WhatsApp |
-| Impressão | planejada | a definir | Controlar impressões locais |
+| Impressão | ativa | `POST /print` | Receber conteúdo e imprimir na impressora configurada |
 
 **Princípio central:** o `brocados-lanches` decide *o quê* e *quando* notificar; o `brocados-extensao` executa a integração local de forma segura e confiável.
 
@@ -107,8 +107,10 @@ brocados-extensao/
 │   ├── config/      # flags/env/validação
 │   ├── webhook/     # transporte HTTP e handlers
 │   ├── whatsapp/    # cliente de integração WhatsApp
+│   ├── printing/    # config/provider/service de impressão
 │   └── phone/       # normalização/validação de telefone
-└── main.go          # composição e ciclo de vida
+├── main.go          # CLI, composição e ciclo de vida
+└── printer_cli.go   # comandos CLI de impressora
 ```
 
 **Nomes:** pastas em `kebab-case`; arquivos Go em `snake_case.go`; pacotes Go curtos e minúsculos.
