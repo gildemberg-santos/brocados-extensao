@@ -119,18 +119,27 @@ func printerShow(args []string) error {
 }
 
 func printerSelect(args []string) error {
-	fs := flag.NewFlagSet("printer select", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	configPath := fs.String("config", envOrDefault("BROCADOS_EXTENSAO_PRINTER_CONFIG", "./printer.json"), "arquivo JSON da configuração de impressora")
-	if err := fs.Parse(args); err != nil {
-		return err
+	configPath := envOrDefault("BROCADOS_EXTENSAO_PRINTER_CONFIG", "./printer.json")
+	var nameParts []string
+	for i := 0; i < len(args); i++ {
+		switch {
+		case args[i] == "--config" && i+1 < len(args):
+			configPath = args[i+1]
+			i++
+		case strings.HasPrefix(args[i], "--config="):
+			configPath = strings.TrimPrefix(args[i], "--config=")
+		case args[i] == "-h" || args[i] == "--help":
+			_, _ = fmt.Fprintln(os.Stdout, "Uso: brocados-extensao printer select <nome> [--config arquivo]")
+			return nil
+		default:
+			nameParts = append(nameParts, args[i])
+		}
 	}
-	rest := fs.Args()
-	if len(rest) < 1 {
+	if len(nameParts) < 1 {
 		return fmt.Errorf("informe o nome da impressora: brocados-extensao printer select <nome>")
 	}
-	name := strings.TrimSpace(strings.Join(rest, " "))
-	store := printing.NewStore(*configPath)
+	name := strings.TrimSpace(strings.Join(nameParts, " "))
+	store := printing.NewStore(configPath)
 	cfg, err := store.Load()
 	if err != nil {
 		return err
