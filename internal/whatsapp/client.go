@@ -98,7 +98,7 @@ func (c *Client) readQR(ctx context.Context, ch <-chan whatsmeow.QRChannelItem) 
 			}
 			switch item.Event {
 			case "code":
-				fmt.Fprintln(os.Stdout, "\nEscaneie este QR code com o WhatsApp > Aparelhos conectados:")
+				_, _ = fmt.Fprintln(os.Stdout, "\nEscaneie este QR code com o WhatsApp > Aparelhos conectados:")
 				qrterminal.GenerateHalfBlock(item.Code, qrterminal.L, os.Stdout)
 			case "success":
 				c.log.Info("sessão pareada com sucesso")

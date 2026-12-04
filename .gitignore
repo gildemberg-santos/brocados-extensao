@@ -12,3 +12,7 @@
 
 # Configuração local
 .env
+
+# Python
+__pycache__/
+*.pyc

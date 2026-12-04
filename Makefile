@@ -1,18 +1,57 @@
-.PHONY: build run tunnel test tidy
+# Makefile — contrato de entrada do projeto.
 
 BINARY := brocados-extensao
+
+.PHONY: help setup fmt fmt-check lint test test-docs docs-check build check run tidy
+
+help:
+	@printf '%s\n' \
+		'Comandos disponíveis:' \
+		'  make setup      Baixa dependências Go' \
+		'  make fmt        Formata o código Go' \
+		'  make fmt-check  Verifica formatação sem alterar arquivos' \
+		'  make lint       Roda golangci-lint (ou go vet)' \
+		'  make test       Roda testes Go com race detector' \
+		'  make test-docs  Testa o validador de documentação' \
+		'  make docs-check Valida links relativos da documentação' \
+		'  make build      Compila o binário' \
+		'  make check      Roda docs + fmt-check + lint + test' \
+		'  make run        Executa localmente'
+
+setup:
+	go mod download
+
+fmt:
+	gofmt -w .
+
+fmt-check:
+	@test -z "$$(gofmt -l $$(find . -name '*.go' -not -path './vendor/*'))" || \
+		(printf '%s\n' 'Go precisa de gofmt:'; gofmt -l $$(find . -name '*.go' -not -path './vendor/*'); exit 1)
+
+lint:
+	@if command -v golangci-lint >/dev/null 2>&1; then \
+		golangci-lint run ./...; \
+	else \
+		printf '%s\n' 'golangci-lint não encontrado; usando go vet.'; \
+		go vet ./...; \
+	fi
+
+test:
+	go test ./... -race
+
+test-docs:
+	python3 -m unittest discover -s scripts -p 'test_check_docs.py'
+
+docs-check:
+	python3 scripts/check_docs.py
 
 build:
 	go build -o $(BINARY) .
 
+check: docs-check test-docs fmt-check lint test
+
 run:
 	go run .
-
-tunnel:
-	./scripts/rodar-com-ngrok.sh
-
-test:
-	go test ./... -race
 
 tidy:
 	go mod tidy
