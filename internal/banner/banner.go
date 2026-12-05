@@ -155,6 +155,7 @@ type Status struct {
 	WhatsApp   string
 	WhatsAppOK bool
 	Printer    string
+	Token      string // token de autenticação dos webhooks (vazio = sem auth)
 	Color      bool
 }
 
@@ -186,11 +187,19 @@ func RenderStatus(s Status) string {
 		value string
 		color string
 	}
+	tokenValue := strings.TrimSpace(s.Token)
+	tokenColor := green
+	if tokenValue == "" {
+		tokenValue = "não configurado"
+		tokenColor = yellow
+	}
+
 	lines := []line{
 		{"WhatsApp", statusDot(s.WhatsAppOK) + " " + s.WhatsApp, statusColor(s.WhatsAppOK, s.WhatsApp)},
 		{"Impressão", statusDot(s.Printer != "") + " " + s.Printer, statusColor(s.Printer != "", s.Printer)},
 		{"ngrok", statusDot(ngrokURL != "") + " " + ngrokValue(ngrokURL), statusColor(ngrokURL != "", "ngrok")},
 		{"Local", localURL, white},
+		{"Token", tokenValue, tokenColor},
 		{"", "", ""},
 		{"Webhooks", "", bold + white},
 		{"POST " + s.SendPath, base + s.SendPath, cyan},

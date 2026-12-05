@@ -23,7 +23,7 @@ Ao iniciar, a CLI exibe o banner:
   ╰──────────────────────────────────────────╯
 ```
 
-Em seguida, o painel de status mostra o estado das integrações e as URLs dos webhooks (local e ngrok):
+Em seguida, o painel de status mostra o estado das integrações, o token de autenticação e as URLs dos webhooks (local e ngrok):
 
 ```text
   ╭──────────────────────────────────────────────────────────────────╮
@@ -31,6 +31,7 @@ Em seguida, o painel de status mostra o estado das integrações e as URLs dos w
   │  Impressão    ● virtual                                          │
   │  ngrok        ● https://seu-dominio.ngrok-free.dev               │
   │  Local        http://127.0.0.1:18177                             │
+  │  Token        seu-token-aqui                                     │
   │                                                                  │
   │  Webhooks                                                        │
   │  POST /send   https://seu-dominio.ngrok-free.dev/send            │

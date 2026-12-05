@@ -64,6 +64,7 @@ func TestRenderStatus(t *testing.T) {
 		WhatsApp:   "conectado",
 		WhatsAppOK: true,
 		Printer:    "virtual",
+		Token:      "meu-token-secreto",
 	})
 	for _, want := range []string{
 		"https://overhelpful-readily-lynell.ngrok-free.dev",
@@ -73,6 +74,8 @@ func TestRenderStatus(t *testing.T) {
 		"WhatsApp",
 		"conectado",
 		"virtual",
+		"Token",
+		"meu-token-secreto",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("status não contém %q:\n%s", want, out)
@@ -93,6 +96,9 @@ func TestRenderStatusSemNgrok(t *testing.T) {
 	}
 	if !strings.Contains(out, "http://127.0.0.1:8080/send") {
 		t.Fatalf("status deveria usar base local para webhooks:\n%s", out)
+	}
+	if !strings.Contains(out, "não configurado") {
+		t.Fatalf("status deveria indicar token não configurado:\n%s", out)
 	}
 }
 

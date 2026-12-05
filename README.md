@@ -51,7 +51,7 @@ O alvo `build-arm64` gera `dist/brocados-extensao-linux-arm64` com `CGO_ENABLED=
 ./brocados-extensao
 ```
 
-A CLI abre com o banner de identificação e, após subir, exibe um painel com status (WhatsApp, impressão, ngrok) e as URLs dos webhooks (local e ngrok). Cores automáticas; `NO_COLOR=1` desativa.
+A CLI abre com o banner de identificação e, após subir, exibe um painel com status (WhatsApp, impressão, ngrok, token de autenticação) e as URLs dos webhooks (local e ngrok). Cores automáticas; `NO_COLOR=1` desativa.
 
 No primeiro uso do WhatsApp aparece um QR code no terminal (WhatsApp > Aparelhos conectados). A sessão fica em `./session.db` (SQLite puro-Go, sem CGO).
 

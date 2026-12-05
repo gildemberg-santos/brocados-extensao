@@ -181,6 +181,7 @@ func runServe(args []string) error {
 		WhatsApp:   whatsappStatus,
 		WhatsAppOK: whatsappOK,
 		Printer:    printerName,
+		Token:      cfg.Token,
 		Color:      bannerOpts.Color,
 	}); err != nil {
 		log.Warn("erro ao imprimir status", "erro", err)
