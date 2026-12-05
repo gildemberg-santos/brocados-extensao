@@ -41,6 +41,8 @@ make build-arm64    # binário estático para Linux ARM64 em dist/
 
 O alvo `build-arm64` gera `dist/brocados-extensao-linux-arm64` com `CGO_ENABLED=0` (SQLite puro-Go, sem dependência de libc), pronto para copiar para um servidor ARM64.
 
+> **Android/Termux:** use o binário do `build-arm64`. O Termux é Linux (userspace) sobre o kernel Android, então `GOOS=linux` é o alvo correto. `GOOS=android` gera binário para componentes Android nativos (NDK/gomobile), não para a CLI no Termux.
+
 ## Servidor
 
 ```bash
