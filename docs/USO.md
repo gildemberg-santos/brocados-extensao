@@ -14,6 +14,30 @@ make build
 ./brocados-extensao serve
 ```
 
+Ao iniciar, a CLI exibe o banner:
+
+```text
+  ╭──────────────────────────────────────────╮
+  │  Brocados Extensão                       │
+  │  WhatsApp · Impressão · v0.1.0           │
+  ╰──────────────────────────────────────────╯
+```
+
+Em seguida, o painel de status mostra o estado das integrações e as URLs dos webhooks (local e ngrok):
+
+```text
+  ╭──────────────────────────────────────────────────────────────────╮
+  │  WhatsApp     ● conectado                                        │
+  │  Impressão    ● virtual                                          │
+  │  ngrok        ● https://seu-dominio.ngrok-free.dev               │
+  │  Local        http://127.0.0.1:18177                             │
+  │                                                                  │
+  │  Webhooks                                                        │
+  │  POST /send   https://seu-dominio.ngrok-free.dev/send            │
+  │  POST /print  https://seu-dominio.ngrok-free.dev/print           │
+  ╰──────────────────────────────────────────────────────────────────╯
+```
+
 A primeira execução do WhatsApp mostra um QR code no terminal. Escaneie em **WhatsApp > Aparelhos conectados**.
 
 Health check:
@@ -87,6 +111,22 @@ curl -X POST http://127.0.0.1:8080/print \
   -H 'Content-Type: application/json' \
   -d '{"content":"Pedido #123\nCliente: João Silva\nTotal: R$ 59,90"}'
 ```
+
+## 5. ngrok (opcional)
+
+Para expor os webhooks pela internet com túnel automático (SDK do ngrok embutido):
+
+```bash
+set -a; source .env; set +a
+BROCADOS_EXTENSAO_NGROK_URL=https://seu-dominio.ngrok-free.dev \
+BROCADOS_EXTENSAO_NGROK_AUTHTOKEN=seu_token_ngrok \
+make run
+```
+
+Regras:
+- defina `BROCADOS_EXTENSAO_TOKEN` (obrigatório quando o ngrok está habilitado);
+- o authtoken também pode vir de `NGROK_AUTHTOKEN`;
+- o túnel encaminha para o `BROCADOS_EXTENSAO_ADDR` local e é encerrado junto com o processo.
 
 Resposta de sucesso:
 

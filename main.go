@@ -16,8 +16,10 @@ import (
 	"syscall"
 	"time"
 
+	"brocados-extensao/internal/banner"
 	"brocados-extensao/internal/config"
 	"brocados-extensao/internal/printing"
+	"brocados-extensao/internal/tunnel"
 	"brocados-extensao/internal/webhook"
 	wa "brocados-extensao/internal/whatsapp"
 )
@@ -69,6 +71,11 @@ Use "brocados-extensao serve -h" ou "brocados-extensao printer config -h" para v
 }
 
 func runServe(args []string) error {
+	bannerOpts := banner.ForFile(os.Stdout)
+	if err := banner.Print(os.Stdout, bannerOpts); err != nil {
+		return fmt.Errorf("imprimir banner: %w", err)
+	}
+
 	cfg, err := config.Load(args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -123,12 +130,77 @@ func runServe(args []string) error {
 		serveErr <- srv.ListenAndServe()
 	}()
 
+	var ngrokTunnel *tunnel.Tunnel
+	if cfg.NgrokURL != "" {
+		// O contexto do Forward controla o ciclo de vida do túnel; ele deve
+		// viver até o shutdown (cancelar logo após Start derrubaria o túnel).
+		ngrokCtx, ngrokCancel := context.WithCancel(ctx)
+		defer ngrokCancel()
+		t, err := tunnel.Start(ngrokCtx, tunnel.Config{
+			Authtoken: cfg.NgrokAuthtoken,
+			URL:       cfg.NgrokURL,
+			Addr:      cfg.Addr,
+		}, log)
+		if err != nil {
+			shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = srv.Shutdown(shutdownCtx)
+			return fmt.Errorf("iniciar ngrok: %w", err)
+		}
+		ngrokTunnel = t
+	}
+
+	connected, loggedIn := client.Status()
+	whatsappStatus := "desconectado"
+	whatsappOK := false
+	if connected && loggedIn {
+		whatsappStatus = "conectado"
+		whatsappOK = true
+	} else if connected {
+		whatsappStatus = "aguardando pareamento"
+	}
+
+	printerName := "padrão do sistema"
+	if pcfg, err := printStore.Load(); err == nil && strings.TrimSpace(pcfg.PrinterName) != "" {
+		printerName = pcfg.PrinterName
+	}
+
+	localURL, err := tunnel.UpstreamURL(cfg.Addr)
+	if err != nil {
+		localURL = cfg.Addr
+	}
+	ngrokURL := ""
+	if ngrokTunnel != nil {
+		ngrokURL = ngrokTunnel.URL()
+	}
+	if err := banner.PrintStatus(os.Stdout, banner.Status{
+		LocalURL:   localURL,
+		NgrokURL:   ngrokURL,
+		SendPath:   cfg.Path,
+		PrintPath:  cfg.PrintPath,
+		WhatsApp:   whatsappStatus,
+		WhatsAppOK: whatsappOK,
+		Printer:    printerName,
+		Color:      bannerOpts.Color,
+	}); err != nil {
+		log.Warn("erro ao imprimir status", "erro", err)
+	}
+
 	select {
 	case <-ctx.Done():
 		log.Info("encerrando...")
 	case err := <-serveErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			if ngrokTunnel != nil {
+				_ = ngrokTunnel.Close()
+			}
 			return fmt.Errorf("servidor HTTP falhou: %w", err)
+		}
+	}
+
+	if ngrokTunnel != nil {
+		if err := ngrokTunnel.Close(); err != nil {
+			log.Warn("erro ao encerrar ngrok", "erro", err)
 		}
 	}
 

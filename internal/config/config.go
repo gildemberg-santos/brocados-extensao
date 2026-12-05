@@ -21,6 +21,8 @@ type Config struct {
 	Token             string        // Token opcional de autenticação Bearer/X-API-Key
 	LogLevel          string        // debug, info, warn ou error
 	SendTimeout       time.Duration // Timeout para aguardar a confirmação do envio
+	NgrokURL          string        // URL/domínio reservado do ngrok (vazio desabilita)
+	NgrokAuthtoken    string        // Token do ngrok (preferir env; nunca logar)
 }
 
 // Load interpreta os argumentos (normalmente os.Args[1:]) e retorna a configuração.
@@ -38,6 +40,8 @@ func Load(args []string) (Config, error) {
 	fs.StringVar(&cfg.Token, "token", envOr("", "BROCADOS_EXTENSAO_TOKEN", "BROCADOS_WHATSAPP_TOKEN", "WHATSAPP_WEBHOOK_TOKEN"), "token opcional para autenticar o webhook")
 	fs.StringVar(&cfg.LogLevel, "log-level", envOr("info", "BROCADOS_EXTENSAO_LOG", "BROCADOS_WHATSAPP_LOG", "WHATSAPP_WEBHOOK_LOG"), "nível de log: debug, info, warn ou error")
 	fs.DurationVar(&cfg.SendTimeout, "send-timeout", envDurationOr(20*time.Second, "BROCADOS_EXTENSAO_SEND_TIMEOUT", "BROCADOS_WHATSAPP_SEND_TIMEOUT", "WHATSAPP_WEBHOOK_SEND_TIMEOUT"), "timeout do envio")
+	fs.StringVar(&cfg.NgrokURL, "ngrok-url", envOr("", "BROCADOS_EXTENSAO_NGROK_URL"), "URL/domínio reservado do ngrok (vazio desabilita)")
+	fs.StringVar(&cfg.NgrokAuthtoken, "ngrok-authtoken", envOr("", "BROCADOS_EXTENSAO_NGROK_AUTHTOKEN", "NGROK_AUTHTOKEN"), "token do ngrok (preferir env NGROK_AUTHTOKEN)")
 
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -78,6 +82,12 @@ func (c Config) validate() error {
 	}
 	if c.SendTimeout <= 0 {
 		return fmt.Errorf("-send-timeout deve ser maior que zero")
+	}
+	if strings.TrimSpace(c.NgrokURL) != "" && strings.TrimSpace(c.NgrokAuthtoken) == "" {
+		return fmt.Errorf("-ngrok-url definido, mas token do ngrok ausente: defina BROCADOS_EXTENSAO_NGROK_AUTHTOKEN ou NGROK_AUTHTOKEN")
+	}
+	if strings.TrimSpace(c.NgrokURL) != "" && c.Token == "" {
+		return fmt.Errorf("recusando expor webhook via ngrok sem autenticação: defina -token (ou BROCADOS_EXTENSAO_TOKEN)")
 	}
 	if c.Token == "" && !isLoopback(c.Addr) {
 		return fmt.Errorf("recusando expor o webhook sem autenticação em %q: defina -token (ou BROCADOS_EXTENSAO_TOKEN) ou use um endereço loopback", c.Addr)

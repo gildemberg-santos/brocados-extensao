@@ -17,6 +17,9 @@ func clearEnv(t *testing.T) {
 		"BROCADOS_EXTENSAO_SEND_TIMEOUT",
 		"BROCADOS_EXTENSAO_PRINT_PATH",
 		"BROCADOS_EXTENSAO_PRINTER_CONFIG",
+		"BROCADOS_EXTENSAO_NGROK_URL",
+		"BROCADOS_EXTENSAO_NGROK_AUTHTOKEN",
+		"NGROK_AUTHTOKEN",
 		"BROCADOS_WHATSAPP_ADDR",
 		"BROCADOS_WHATSAPP_DB",
 		"BROCADOS_WHATSAPP_PATH",
@@ -48,6 +51,9 @@ func TestDefaults(t *testing.T) {
 	}
 	if cfg.LogLevel != "info" || cfg.SendTimeout != 20*time.Second || cfg.Token != "" {
 		t.Fatalf("defaults inesperados: %+v", cfg)
+	}
+	if cfg.NgrokURL != "" || cfg.NgrokAuthtoken != "" {
+		t.Fatalf("ngrok deve vir desabilitado por padrão: %+v", cfg)
 	}
 }
 
@@ -151,4 +157,54 @@ func TestEnvDurationInvalidoUsaPadrao(t *testing.T) {
 	if cfg.SendTimeout != 20*time.Second {
 		t.Fatalf("timeout = %v, esperado 20s", cfg.SendTimeout)
 	}
+}
+
+func TestNgrokConfig(t *testing.T) {
+	clearEnv(t)
+
+	t.Run("url sem authtoken falha", func(t *testing.T) {
+		clearEnv(t)
+		_, err := Load([]string{"-ngrok-url", "https://example.ngrok-free.dev", "-token", "segredo"})
+		if err == nil || !strings.Contains(err.Error(), "token do ngrok ausente") {
+			t.Fatalf("erro = %v, esperado token do ngrok ausente", err)
+		}
+	})
+
+	t.Run("url sem token do webhook falha", func(t *testing.T) {
+		clearEnv(t)
+		t.Setenv("NGROK_AUTHTOKEN", "ngrok-token")
+		_, err := Load([]string{"-ngrok-url", "https://example.ngrok-free.dev"})
+		if err == nil || !strings.Contains(err.Error(), "recusando expor webhook via ngrok sem autenticação") {
+			t.Fatalf("erro = %v, esperado erro de autenticação do webhook", err)
+		}
+	})
+
+	t.Run("config completa por env", func(t *testing.T) {
+		clearEnv(t)
+		t.Setenv("BROCADOS_EXTENSAO_NGROK_URL", "https://example.ngrok-free.dev")
+		t.Setenv("NGROK_AUTHTOKEN", "ngrok-token")
+		t.Setenv("BROCADOS_EXTENSAO_TOKEN", "segredo")
+		cfg, err := Load(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.NgrokURL != "https://example.ngrok-free.dev" || cfg.NgrokAuthtoken != "ngrok-token" {
+			t.Fatalf("ngrok config inesperada: %+v", cfg)
+		}
+	})
+
+	t.Run("authtoken especifico precede NGROK_AUTHTOKEN", func(t *testing.T) {
+		clearEnv(t)
+		t.Setenv("NGROK_AUTHTOKEN", "generico")
+		t.Setenv("BROCADOS_EXTENSAO_NGROK_AUTHTOKEN", "especifico")
+		t.Setenv("BROCADOS_EXTENSAO_NGROK_URL", "https://example.ngrok-free.dev")
+		t.Setenv("BROCADOS_EXTENSAO_TOKEN", "segredo")
+		cfg, err := Load(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.NgrokAuthtoken != "especifico" {
+			t.Fatalf("authtoken = %q, esperado especifico", cfg.NgrokAuthtoken)
+		}
+	})
 }

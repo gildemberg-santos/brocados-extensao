@@ -21,6 +21,7 @@ Integrações atuais:
 | `internal/whatsapp` | Sessão WhatsApp, QR, conexão, envio |
 | `internal/phone` | Normalização de telefone |
 | `internal/printing` | Configuração, persistência, providers e serviço de impressão |
+| `internal/tunnel` | Túnel ngrok opcional (SDK Go) para expor o servidor local |
 
 ## 3. Webhook WhatsApp (`POST /send`)
 
@@ -135,3 +136,13 @@ Validações: largura 10-200, margens não negativas e menores que largura útil
 - `internal/printing`: config, formatação, store e serviço com printer fake.
 
 Execução: `make test` (`go test ./... -race`).
+
+## 11. Túnel ngrok (opcional)
+
+Quando `BROCADOS_EXTENSAO_NGROK_URL` está configurado, o `main` inicia um túnel com o SDK Go do ngrok (`golang.ngrok.com/ngrok/v2`) após subir o servidor HTTP local.
+
+- O túnel encaminha para o `Addr` local (`http://host:port`).
+- `BROCADOS_EXTENSAO_NGROK_AUTHTOKEN` (ou `NGROK_AUTHTOKEN`) é obrigatório.
+- `BROCADOS_EXTENSAO_TOKEN` é obrigatório quando o ngrok está habilitado (endpoint público).
+- O túnel é encerrado no shutdown do processo.
+- Falha ao iniciar o túnel aborta o startup (fail fast), com cleanup do servidor HTTP.

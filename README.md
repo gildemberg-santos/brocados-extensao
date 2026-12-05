@@ -46,6 +46,8 @@ make build          # ou: go build -o brocados-extensao .
 ./brocados-extensao
 ```
 
+A CLI abre com o banner de identificação e, após subir, exibe um painel com status (WhatsApp, impressão, ngrok) e as URLs dos webhooks (local e ngrok). Cores automáticas; `NO_COLOR=1` desativa.
+
 No primeiro uso do WhatsApp aparece um QR code no terminal (WhatsApp > Aparelhos conectados). A sessão fica em `./session.db` (SQLite puro-Go, sem CGO).
 
 ## Webhooks
@@ -163,6 +165,20 @@ Por padrão escuta em `127.0.0.1:8080`. Para expor fora do loopback é **obrigat
 
 Headers aceitos: `Authorization: Bearer <token>` ou `X-API-Key: <token>`.
 
+## ngrok (opcional)
+
+A extensão pode abrir o túnel ngrok automaticamente (SDK Go) ao iniciar.
+
+```bash
+BROCADOS_EXTENSAO_NGROK_URL=https://seu-dominio.ngrok-free.dev \
+BROCADOS_EXTENSAO_NGROK_AUTHTOKEN=seu_token_ngrok \
+BROCADOS_EXTENSAO_TOKEN=seu_token_webhook \
+BROCADOS_EXTENSAO_ADDR=127.0.0.1:18177 \
+./brocados-extensao
+```
+
+Quando `-ngrok-url` está definido, o `-token` do webhook também é obrigatório (o endpoint fica público). O authtoken também pode vir de `NGROK_AUTHTOKEN`.
+
 ## Opções do servidor
 
 Prefixo preferido: `BROCADOS_EXTENSAO_*` (também aceita `BROCADOS_WHATSAPP_*` e `WHATSAPP_WEBHOOK_*` por compatibilidade).
@@ -177,6 +193,8 @@ Prefixo preferido: `BROCADOS_EXTENSAO_*` (também aceita `BROCADOS_WHATSAPP_*` e
 | `-token` | `BROCADOS_EXTENSAO_TOKEN` | vazio | Token opcional |
 | `-log-level` | `BROCADOS_EXTENSAO_LOG` | `info` | `debug`, `info`, `warn`, `error` |
 | `-send-timeout` | `BROCADOS_EXTENSAO_SEND_TIMEOUT` | `20s` | Timeout de confirmação |
+| `-ngrok-url` | `BROCADOS_EXTENSAO_NGROK_URL` | vazio | URL/domínio reservado do ngrok (habilita túnel) |
+| `-ngrok-authtoken` | `BROCADOS_EXTENSAO_NGROK_AUTHTOKEN` / `NGROK_AUTHTOKEN` | vazio | Token do ngrok (obrigatório quando ngrok habilitado) |
 
 ## Estrutura
 
