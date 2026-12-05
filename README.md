@@ -36,7 +36,10 @@ brocados-extensao
 cd brocados-extensao
 go mod tidy
 make build          # ou: go build -o brocados-extensao .
+make build-arm64    # binário estático para Linux ARM64 em dist/
 ```
+
+O alvo `build-arm64` gera `dist/brocados-extensao-linux-arm64` com `CGO_ENABLED=0` (SQLite puro-Go, sem dependência de libc), pronto para copiar para um servidor ARM64.
 
 ## Servidor
 

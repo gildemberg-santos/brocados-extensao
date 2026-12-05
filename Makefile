@@ -1,8 +1,9 @@
 # Makefile — contrato de entrada do projeto.
 
 BINARY := brocados-extensao
+ARM64_BINARY := dist/$(BINARY)-linux-arm64
 
-.PHONY: help setup fmt fmt-check lint test test-docs docs-check build check run tidy
+.PHONY: help setup fmt fmt-check lint test test-docs docs-check build build-arm64 check run tidy
 
 help:
 	@printf '%s\n' \
@@ -15,6 +16,7 @@ help:
 		'  make test-docs  Testa o validador de documentação' \
 		'  make docs-check Valida links relativos da documentação' \
 		'  make build      Compila o binário' \
+		'  make build-arm64 Compila para Linux ARM64 (CGO desativado)' \
 		'  make check      Roda docs + fmt-check + lint + test' \
 		'  make run        Executa localmente'
 
@@ -47,6 +49,9 @@ docs-check:
 
 build:
 	go build -o $(BINARY) .
+
+build-arm64:
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o $(ARM64_BINARY) .
 
 check: docs-check test-docs fmt-check lint test
 
