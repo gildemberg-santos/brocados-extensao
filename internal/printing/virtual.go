@@ -22,12 +22,12 @@ type VirtualPrinter struct {
 
 func (p *VirtualPrinter) Name() string { return "virtual" }
 
-func (p *VirtualPrinter) Print(_ context.Context, content string, copies int) error {
+func (p *VirtualPrinter) Print(_ context.Context, content []byte, copies int) error {
 	if copies < 1 {
 		copies = 1
 	}
 	p.mu.Lock()
-	p.jobs = append(p.jobs, VirtualJob{At: time.Now(), Content: content, Copies: copies})
+	p.jobs = append(p.jobs, VirtualJob{At: time.Now(), Content: string(content), Copies: copies})
 	if len(p.jobs) > 200 {
 		p.jobs = p.jobs[len(p.jobs)-200:]
 	}

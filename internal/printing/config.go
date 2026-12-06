@@ -26,6 +26,7 @@ type Config struct {
 	FontSize     string    `json:"fontSize"`    // small|normal|large (informativo/driver)
 	LineSpacing  int       `json:"lineSpacing"` // linhas extras entre linhas
 	Copies       int       `json:"copies"`
+	Encoding     string    `json:"encoding"` // utf-8|cp850|cp860|cp437|windows-1252
 }
 
 // DefaultConfig retorna a configuração padrão.
@@ -41,6 +42,7 @@ func DefaultConfig() Config {
 		FontSize:     "normal",
 		LineSpacing:  0,
 		Copies:       1,
+		Encoding:     "cp860",
 	}
 }
 
@@ -79,6 +81,9 @@ func (c Config) Normalize() Config {
 	if c.Copies > 0 {
 		d.Copies = c.Copies
 	}
+	if strings.TrimSpace(c.Encoding) != "" {
+		d.Encoding = normalizeEncodingName(c.Encoding)
+	}
 	return d
 }
 
@@ -108,6 +113,9 @@ func (c Config) Validate() error {
 	}
 	if c.Copies < 1 || c.Copies > 20 {
 		return fmt.Errorf("copies deve estar entre 1 e 20")
+	}
+	if _, err := encodingForName(c.Encoding); err != nil {
+		return err
 	}
 	return nil
 }

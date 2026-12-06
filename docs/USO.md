@@ -83,7 +83,10 @@ Ajustar formato:
 ./brocados-extensao printer config --paper-width 48 --align left --copies 1
 ./brocados-extensao printer config --margin-left 2 --margin-right 2
 ./brocados-extensao printer config --font-size normal --line-spacing 0
+./brocados-extensao printer config --encoding cp860
 ```
+
+> Se acentos saírem errados na impressora térmica, ajuste `--encoding`. O padrão é `cp860` (português). Se `ã/õ` saírem errados, teste `cp850`; se o conjunto todo estiver errado, teste `windows-1252`.
 
 Validar acesso:
 

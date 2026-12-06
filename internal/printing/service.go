@@ -63,16 +63,36 @@ func (s *Service) Print(ctx context.Context, content string) (Result, error) {
 	}
 
 	formatted := FormatContent(content, cfg)
-	s.log.Info("enviando impressão", "printer", printer.Name(), "copies", cfg.Copies, "bytes", len(formatted))
+	data, err := encodeForPrinter(printer, formatted, cfg.Encoding, cfg.FontSize)
+	if err != nil {
+		s.log.Error("falha ao codificar conteúdo para impressão", "printer", printer.Name(), "encoding", cfg.Encoding, "erro", err)
+		return Result{}, fmt.Errorf("codificar conteúdo: %w", err)
+	}
+	s.log.Info("enviando impressão", "printer", printer.Name(), "encoding", cfg.Encoding, "copies", cfg.Copies, "bytes", len(data))
 
-	if err := printer.Print(ctx, formatted, cfg.Copies); err != nil {
+	if err := printer.Print(ctx, data, cfg.Copies); err != nil {
 		s.log.Error("falha na impressão", "printer", printer.Name(), "erro", err)
 		return Result{}, fmt.Errorf("imprimir: %w", err)
 	}
 
-	res := Result{Printer: printer.Name(), Copies: cfg.Copies, At: time.Now(), Bytes: len(formatted)}
+	res := Result{Printer: printer.Name(), Copies: cfg.Copies, At: time.Now(), Bytes: len(data)}
 	s.log.Info("impressão concluída", "printer", res.Printer, "copies", res.Copies, "bytes", res.Bytes)
 	return res, nil
+}
+
+func encodeForPrinter(p Printer, content, encodingName, fontSize string) ([]byte, error) {
+	switch p.(type) {
+	case *WindowsPrinter, *VirtualPrinter:
+		// Caminho de texto/diagnóstico: mantém UTF-8.
+		return []byte(content), nil
+	default:
+		// CUPS raw / USB: envia bytes no code page da impressora.
+		data, err := EncodeContent(content, encodingName)
+		if err != nil {
+			return nil, err
+		}
+		return append(escposFontCommand(fontSize), data...), nil
+	}
 }
 
 // TestPrint envia uma página de teste.

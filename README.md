@@ -146,6 +146,7 @@ A CLI gerencia a impressora local e a configuração de impressão (persistida e
 ./brocados-extensao printer config --paper-width 48 --align left --copies 1
 ./brocados-extensao printer config --margin-left 2 --margin-right 2 --margin-top 1 --margin-bottom 1
 ./brocados-extensao printer config --font-size normal --line-spacing 0
+./brocados-extensao printer config --encoding cp860
 
 # Restaurar padrão
 ./brocados-extensao printer reset
@@ -163,6 +164,7 @@ Opções de `printer config`:
 | `--font-size` | `small`, `normal`, `large` |
 | `--line-spacing` | Linhas extras entre linhas (0-10) |
 | `--copies` | Cópias (1-20) |
+| `--encoding` | Charset da impressora: `utf-8`, `cp850`, `cp860`, `cp437`, `windows-1252`, `iso-8859-1` (padrão `cp860`) |
 
 ## Autenticação
 

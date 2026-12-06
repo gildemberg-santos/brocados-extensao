@@ -1,6 +1,7 @@
 package printing
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os/exec"
@@ -14,7 +15,7 @@ type CUPSPrinter struct {
 
 func (p *CUPSPrinter) Name() string { return p.PrinterName }
 
-func (p *CUPSPrinter) Print(ctx context.Context, content string, copies int) error {
+func (p *CUPSPrinter) Print(ctx context.Context, content []byte, copies int) error {
 	if copies < 1 {
 		copies = 1
 	}
@@ -23,7 +24,7 @@ func (p *CUPSPrinter) Print(ctx context.Context, content string, copies int) err
 		args = append(args, "-n", fmt.Sprintf("%d", copies))
 	}
 	cmd := exec.CommandContext(ctx, "lp", args...)
-	cmd.Stdin = strings.NewReader(content)
+	cmd.Stdin = bytes.NewReader(content)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		msg := strings.TrimSpace(string(out))

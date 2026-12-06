@@ -210,6 +210,7 @@ func printerConfig(args []string) error {
 	fontSize := fs.String("font-size", "", "tamanho da fonte: small|normal|large")
 	lineSpacing := fs.Int("line-spacing", -1, "espaçamento entre linhas")
 	copies := fs.Int("copies", -1, "quantidade de cópias")
+	encoding := fs.String("encoding", "", "encoding da impressora: utf-8|cp850|cp860|cp437|windows-1252|iso-8859-1")
 	show := fs.Bool("show", false, "apenas mostra a configuração")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -265,6 +266,10 @@ func printerConfig(args []string) error {
 	}
 	if *copies >= 0 {
 		cfg.Copies = *copies
+		changed = true
+	}
+	if *encoding != "" {
+		cfg.Encoding = *encoding
 		changed = true
 	}
 

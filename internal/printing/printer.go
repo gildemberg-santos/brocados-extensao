@@ -11,7 +11,7 @@ import (
 
 // Printer envia conteúdo para um destino de impressão.
 type Printer interface {
-	Print(ctx context.Context, content string, copies int) error
+	Print(ctx context.Context, content []byte, copies int) error
 	Name() string
 }
 

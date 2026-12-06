@@ -57,8 +57,9 @@ Fluxo:
 2. Valida JSON e conteúdo.
 3. Carrega `printer.json` (ou defaults).
 4. Formata conteúdo (largura, margens, alinhamento, espaçamento).
-5. Resolve impressora configurada.
-6. Envia para o provider do SO.
+5. Codifica o texto no charset da impressora (padrão `cp860`; configurável) e aplica comando ESC/POS de fonte (`small` = Font B, `normal` = Font A, `large` = dupla) no modo raw (CUPS/USB).
+6. Resolve impressora configurada.
+7. Envia para o provider do SO.
 7. Registra logs e retorna resultado.
 
 Resposta:
@@ -97,11 +98,14 @@ Arquivo JSON (`printer.json` por padrão):
   "alignment": "left",
   "fontSize": "normal",
   "lineSpacing": 0,
-  "copies": 1
+  "copies": 1,
+  "encoding": "cp860"
 }
 ```
 
-Validações: largura 10-200, margens não negativas e menores que largura útil, alinhamento/fontSize válidos, cópias 1-20.
+Validações: largura 10-200, margens não negativas e menores que largura útil, alinhamento/fontSize válidos, cópias 1-20, encoding suportado (`utf-8`, `cp850`, `cp860`, `cp437`, `windows-1252`, `iso-8859-1`).
+
+`encoding` define o code page usado na saída raw (CUPS/USB). O padrão `cp860` (português) preserva acentos como `ã/õ/ç` em impressoras térmicas/POS configuradas para português. Se os acentos ainda saírem errados, teste `cp850` ou `windows-1252` conforme o code page da impressora. Use `utf-8` apenas se a impressora/driver esperar UTF-8. Configurações antigas sem `encoding` assumem `cp860`.
 
 ## 7. CLI
 

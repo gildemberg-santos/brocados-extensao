@@ -55,3 +55,20 @@ func TestStoreReset(t *testing.T) {
 		t.Fatalf("got = %+v", got)
 	}
 }
+
+func TestStoreLoadOldConfigWithoutEncoding(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "printer.json")
+	// config antiga sem campo encoding
+	old := `{"printerName":"EPSON","paperWidth":48,"marginLeft":0,"marginRight":0,"marginTop":0,"marginBottom":0,"alignment":"left","fontSize":"normal","lineSpacing":0,"copies":1}`
+	if err := os.WriteFile(path, []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	store := NewStore(path)
+	cfg, err := store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Encoding != "cp860" {
+		t.Fatalf("encoding padrão esperado cp860, got %q", cfg.Encoding)
+	}
+}

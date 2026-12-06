@@ -16,7 +16,7 @@ type WindowsPrinter struct {
 
 func (p *WindowsPrinter) Name() string { return p.PrinterName }
 
-func (p *WindowsPrinter) Print(ctx context.Context, content string, copies int) error {
+func (p *WindowsPrinter) Print(ctx context.Context, content []byte, copies int) error {
 	if copies < 1 {
 		copies = 1
 	}
@@ -27,7 +27,7 @@ func (p *WindowsPrinter) Print(ctx context.Context, content string, copies int) 
 	tmpName := tmp.Name()
 	defer func() { _ = os.Remove(tmpName) }()
 
-	if _, err := tmp.WriteString(content); err != nil {
+	if _, err := tmp.Write(content); err != nil {
 		_ = tmp.Close()
 		return fmt.Errorf("escrever arquivo temporário de impressão: %w", err)
 	}
@@ -36,10 +36,11 @@ func (p *WindowsPrinter) Print(ctx context.Context, content string, copies int) 
 	}
 
 	// Out-Printer lida com impressoras nomeadas no Windows.
+	// O conteúdo chega em UTF-8; -Encoding UTF8 garante leitura correta dos acentos.
 	escapedPath := strings.ReplaceAll(filepath.Clean(tmpName), "'", "''")
 	escapedPrinter := strings.ReplaceAll(p.PrinterName, "'", "''")
 	for i := 0; i < copies; i++ {
-		script := fmt.Sprintf("Get-Content -LiteralPath '%s' -Raw | Out-Printer -Name '%s'", escapedPath, escapedPrinter)
+		script := fmt.Sprintf("Get-Content -LiteralPath '%s' -Raw -Encoding UTF8 | Out-Printer -Name '%s'", escapedPath, escapedPrinter)
 		cmd := exec.CommandContext(ctx, "powershell", "-NoProfile", "-Command", script)
 		out, err := cmd.CombinedOutput()
 		if err != nil {

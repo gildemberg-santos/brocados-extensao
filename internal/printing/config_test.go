@@ -54,3 +54,25 @@ func TestFormatContentCenter(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
+func TestConfigValidateInvalidEncoding(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.Encoding = "ebcdic"
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("esperava erro para encoding inválido")
+	}
+}
+
+func TestConfigNormalizeEncoding(t *testing.T) {
+	cfg := Config{Encoding: "CP-1252"}
+	got := cfg.Normalize()
+	if got.Encoding != "windows-1252" {
+		t.Fatalf("encoding = %q", got.Encoding)
+	}
+
+	cfg2 := Config{}
+	got2 := cfg2.Normalize()
+	if got2.Encoding != "cp860" {
+		t.Fatalf("encoding padrão = %q", got2.Encoding)
+	}
+}
