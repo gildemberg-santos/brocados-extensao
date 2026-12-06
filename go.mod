@@ -3,6 +3,7 @@ module brocados-extensao
 go 1.27.1
 
 require (
+	github.com/joho/godotenv v1.5.1
 	github.com/mdp/qrterminal/v3 v3.2.1
 	go.mau.fi/whatsmeow v0.0.0-20261126231607-ae388b0429be
 	golang.ngrok.com/ngrok/v2 v2.6.0

@@ -47,6 +47,16 @@ Health check:
 curl http://127.0.0.1:8080/health
 ```
 
+### Configuração via `.env`
+
+A extensão carrega automaticamente o arquivo `.env` do diretório atual ao iniciar (incluindo os comandos `printer`). Use o `.env.example` como modelo:
+
+```bash
+cp .env.example .env
+```
+
+Variáveis já exportadas no shell têm precedência sobre o `.env`; flags de linha de comando têm precedência sobre ambas. Se o arquivo não existir, nada acontece.
+
 ## 2. Webhook de WhatsApp
 
 ```bash
@@ -121,7 +131,7 @@ curl -X POST http://127.0.0.1:8080/print \
 Para expor os webhooks pela internet com túnel automático (SDK do ngrok embutido):
 
 ```bash
-set -a; source .env; set +a
+# .env já é carregado automaticamente pelo binário
 BROCADOS_EXTENSAO_NGROK_URL=https://seu-dominio.ngrok-free.dev \
 BROCADOS_EXTENSAO_NGROK_AUTHTOKEN=seu_token_ngrok \
 make run

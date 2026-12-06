@@ -188,6 +188,8 @@ Quando `-ngrok-url` está definido, o `-token` do webhook também é obrigatóri
 
 ## Opções do servidor
 
+O arquivo `.env` do diretório atual é carregado automaticamente na inicialização, quando existir (use `.env.example` como modelo: `cp .env.example .env`). A precedência é: **flags > variáveis já definidas no ambiente > `.env` > padrões**.
+
 Prefixo preferido: `BROCADOS_EXTENSAO_*` (também aceita `BROCADOS_WHATSAPP_*` e `WHATSAPP_WEBHOOK_*` por compatibilidade).
 
 | Flag | Env | Padrão | Descrição |

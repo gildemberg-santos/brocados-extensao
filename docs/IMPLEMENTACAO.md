@@ -16,7 +16,7 @@ Integrações atuais:
 | --- | --- |
 | `main.go` | CLI, composição, sinais OS, graceful shutdown |
 | `printer_cli.go` | Comandos CLI de impressora |
-| `internal/config` | Flags, variáveis de ambiente, validação |
+| `internal/config` | Flags, `.env`, variáveis de ambiente, validação |
 | `internal/webhook` | Rotas HTTP, autenticação, handlers WhatsApp/impressão |
 | `internal/whatsapp` | Sessão WhatsApp, QR, conexão, envio |
 | `internal/phone` | Normalização de telefone |
@@ -134,7 +134,7 @@ Validações: largura 10-200, margens não negativas e menores que largura útil
 
 ## 10. Testes
 
-- `internal/config`: defaults/env/flags/validação.
+- `internal/config`: defaults/env/`.env`/flags/validação.
 - `internal/phone`: normalização.
 - `internal/webhook`: handlers WhatsApp e impressão com fakes.
 - `internal/printing`: config, formatação, store e serviço com printer fake.

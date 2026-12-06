@@ -25,6 +25,11 @@ import (
 )
 
 func main() {
+	// .env é opcional: variáveis já presentes no ambiente têm precedência.
+	if err := config.LoadEnvFile(".env"); err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, "erro:", err)
+		os.Exit(1)
+	}
 	if err := run(os.Args[1:]); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, "erro:", err)
 		os.Exit(1)
