@@ -2,8 +2,9 @@
 
 BINARY := brocados-extensao
 ARM64_BINARY := dist/$(BINARY)-linux-arm64
+WINDOWS_BINARY := dist/$(BINARY)-windows-x64.exe
 
-.PHONY: help setup fmt fmt-check lint test test-docs docs-check build build-arm64 check run tidy
+.PHONY: help setup fmt fmt-check lint test test-docs docs-check build build-arm64 build-windows check run tidy
 
 help:
 	@printf '%s\n' \
@@ -17,6 +18,7 @@ help:
 		'  make docs-check Valida links relativos da documentação' \
 		'  make build      Compila o binário' \
 		'  make build-arm64 Compila para Linux ARM64 (CGO desativado)' \
+		'  make build-windows Compila para Windows x64 (CGO desativado)' \
 		'  make check      Roda docs + fmt-check + lint + test' \
 		'  make run        Executa localmente'
 
@@ -52,6 +54,10 @@ build:
 
 build-arm64:
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o $(ARM64_BINARY) .
+
+# GOARCH=amd64 é o nome do Go para x86-64/x64 do Windows.
+build-windows:
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o $(WINDOWS_BINARY) .
 
 check: docs-check test-docs fmt-check lint test
 

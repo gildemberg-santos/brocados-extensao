@@ -37,9 +37,12 @@ cd brocados-extensao
 go mod tidy
 make build          # ou: go build -o brocados-extensao .
 make build-arm64    # binário estático para Linux ARM64 em dist/
+make build-windows  # binário para Windows x64 em dist/
 ```
 
 O alvo `build-arm64` gera `dist/brocados-extensao-linux-arm64` com `CGO_ENABLED=0` (SQLite puro-Go, sem dependência de libc), pronto para copiar para um servidor ARM64.
+
+O alvo `build-windows` gera `dist/brocados-extensao-windows-x64.exe` via cross-compile, também com `CGO_ENABLED=0`. No Windows, a impressão usa PowerShell (`Out-Printer`) e a sessão SQLite continua puro-Go. O `GOARCH=amd64` é apenas o nome interno do Go para a arquitetura x86-64/x64 do Windows — serve tanto em CPUs Intel quanto AMD de 64 bits.
 
 > **Android/Termux:** use o binário do `build-arm64`. O Termux é Linux (userspace) sobre o kernel Android, então `GOOS=linux` é o alvo correto. `GOOS=android` gera binário para componentes Android nativos (NDK/gomobile), não para a CLI no Termux.
 

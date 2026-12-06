@@ -57,3 +57,6 @@ jobs:
 
       - name: Build
         run: make build
+
+      - name: Cross-build Windows x64
+        run: make build-windows
